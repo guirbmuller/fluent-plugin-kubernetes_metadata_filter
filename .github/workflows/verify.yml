@@ -1,0 +1,37 @@
+name: Check ephemeral container images
+on:
+  push:
+    branches: [checks/ephemeral-images]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.3', '4.0']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '84562a4b9762125ecdc03fd597e1119c09814cb8'
+          fetch-depth: 8
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - name: Reproduce the missing image on the original code
+        shell: bash
+        run: |
+          git restore --source=13e12382a2529e5d6a1233d80e7b45f4d21b8f63 --worktree -- lib/fluent/plugin/kubernetes_metadata_common.rb
+          if bundle exec ruby -Itest -Ilib test/plugin/test_filter_kubernetes_metadata.rb --name /ephemeral/ 2>&1 | tee "$RUNNER_TEMP/before.log"; then exit 1; fi
+          grep -E '1 failures?, 0 errors?' "$RUNNER_TEMP/before.log"
+          grep -F 'alpine:3.22' "$RUNNER_TEMP/before.log"
+          git restore --worktree -- lib/fluent/plugin/kubernetes_metadata_common.rb
+      - name: Run the test suite
+        run: bundle exec rake test
+      - name: Run RuboCop
+        if: matrix.ruby == '3.3'
+        run: bundle exec rake rubocop
