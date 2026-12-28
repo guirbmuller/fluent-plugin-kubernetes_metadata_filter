@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: '84562a4b9762125ecdc03fd597e1119c09814cb8'
+          ref: 'ddf019f11db663baa3d4ab8fcd0589c36a805602'
           fetch-depth: 8
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
